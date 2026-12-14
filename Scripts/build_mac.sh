@@ -16,6 +16,8 @@ DIST="$ROOT/dist"
 BUILD="$ROOT/build"
 VENV="$ROOT/.venv-build"
 FFMPEG_BIN="$ROOT/.ffmpeg/ffmpeg"
+FFPROBE_BIN="$ROOT/.ffmpeg/ffprobe"
+NODE_BIN="$(command -v node)"
 
 echo "==> verifying python has tkinter (PyInstaller bundles tk statically and silently produces a broken .app if _tkinter is missing)"
 PY_VER="$(python3 -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')"
@@ -37,7 +39,7 @@ fi
 echo "==> python venv ($VENV)"
 python3 -m venv "$VENV"
 "$VENV/bin/pip" install --upgrade pip wheel >/dev/null
-"$VENV/bin/pip" install -r requirements.txt pyinstaller >/dev/null
+"$VENV/bin/pip" install --upgrade -r requirements.txt pyinstaller >/dev/null
 
 if [[ ! -x "$FFMPEG_BIN" ]]; then
     echo "==> fetching ffmpeg (static, evermeet.cx)"
@@ -49,6 +51,13 @@ if [[ ! -x "$FFMPEG_BIN" ]]; then
     chmod +x "$FFMPEG_BIN"
 fi
 
+if [[ ! -x "$FFPROBE_BIN" ]]; then
+    curl -fsSL -o "$ROOT/.ffmpeg/ffprobe.zip" https://evermeet.cx/ffmpeg/getrelease/ffprobe/zip
+    unzip -o "$ROOT/.ffmpeg/ffprobe.zip" -d "$ROOT/.ffmpeg" >/dev/null
+    rm "$ROOT/.ffmpeg/ffprobe.zip"
+    chmod +x "$FFPROBE_BIN"
+fi
+
 echo "==> pyinstaller"
 rm -rf "$DIST" "$BUILD"
 "$VENV/bin/pyinstaller" \
@@ -57,6 +66,11 @@ rm -rf "$DIST" "$BUILD"
     --name "$APP_NAME" \
     --osx-bundle-identifier com.boisclub.ytdownloader \
     --add-binary "$FFMPEG_BIN:." \
+    --add-binary "$FFPROBE_BIN:." \
+    --add-binary "$NODE_BIN:." \
+    --collect-all yt_dlp_ejs \
+    --collect-all spotdl \
+    --collect-all spotapi \
     ytmp3.py
 
 # PyInstaller's macOS bundle puts the executable at Contents/MacOS/<name>,
