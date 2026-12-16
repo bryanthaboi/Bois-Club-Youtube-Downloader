@@ -27,7 +27,12 @@ if (-not (Test-Path $FfExe) -or -not (Test-Path $ProbeExe)) {
     Write-Host "==> fetching ffmpeg (gyan.dev essentials build)"
     New-Item -ItemType Directory -Force -Path $FfDir | Out-Null
     $zip = Join-Path $FfDir 'ffmpeg.zip'
-    Invoke-WebRequest -Uri 'https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip' -OutFile $zip
+    try {
+        Invoke-WebRequest -Uri 'https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip' -OutFile $zip -MaximumRetryCount 3 -RetryIntervalSec 5
+    } catch {
+        Write-Host "==> gyan.dev failed, falling back to BtbN"
+        Invoke-WebRequest -Uri 'https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip' -OutFile $zip -MaximumRetryCount 3 -RetryIntervalSec 5
+    }
     Expand-Archive -Path $zip -DestinationPath $FfDir -Force
     $extracted = Get-ChildItem $FfDir -Directory | Where-Object { $_.Name -like 'ffmpeg-*' } | Select-Object -First 1
     Copy-Item (Join-Path $extracted.FullName 'bin/ffmpeg.exe') $FfExe -Force

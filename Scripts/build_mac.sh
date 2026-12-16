@@ -42,17 +42,22 @@ python3 -m venv "$VENV"
 "$VENV/bin/pip" install --upgrade -r requirements.txt pyinstaller >/dev/null
 
 if [[ ! -x "$FFMPEG_BIN" ]]; then
-    echo "==> fetching ffmpeg (static, evermeet.cx)"
+    echo "==> fetching ffmpeg (static, martin-riedl.de)"
     mkdir -p "$ROOT/.ffmpeg"
-    curl -fsSL -o "$ROOT/.ffmpeg/ffmpeg.zip" \
-        https://evermeet.cx/ffmpeg/getrelease/zip
+    FF_ARCH="$(uname -m)"
+    [[ "$FF_ARCH" == "x86_64" ]] && FF_ARCH="amd64"
+    curl -fsSL --retry 3 -o "$ROOT/.ffmpeg/ffmpeg.zip" \
+        "https://ffmpeg.martin-riedl.de/redirect/latest/macos/$FF_ARCH/release/ffmpeg.zip"
     unzip -o "$ROOT/.ffmpeg/ffmpeg.zip" -d "$ROOT/.ffmpeg" >/dev/null
     rm "$ROOT/.ffmpeg/ffmpeg.zip"
     chmod +x "$FFMPEG_BIN"
 fi
 
 if [[ ! -x "$FFPROBE_BIN" ]]; then
-    curl -fsSL -o "$ROOT/.ffmpeg/ffprobe.zip" https://evermeet.cx/ffmpeg/getrelease/ffprobe/zip
+    FF_ARCH="$(uname -m)"
+    [[ "$FF_ARCH" == "x86_64" ]] && FF_ARCH="amd64"
+    curl -fsSL --retry 3 -o "$ROOT/.ffmpeg/ffprobe.zip" \
+        "https://ffmpeg.martin-riedl.de/redirect/latest/macos/$FF_ARCH/release/ffprobe.zip"
     unzip -o "$ROOT/.ffmpeg/ffprobe.zip" -d "$ROOT/.ffmpeg" >/dev/null
     rm "$ROOT/.ffmpeg/ffprobe.zip"
     chmod +x "$FFPROBE_BIN"
